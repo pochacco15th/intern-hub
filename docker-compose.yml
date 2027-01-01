@@ -1,0 +1,46 @@
+# 一键启动：MySQL + Redis + 应用
+# 使用前先启动 Docker Desktop，然后在本目录执行：docker compose up -d --build
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: intern-hub-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: intern_hub
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动执行建表脚本
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  redis:
+    image: redis:7-alpine
+    container_name: intern-hub-redis
+    ports:
+      - "6379:6379"
+
+  app:
+    build: .
+    container_name: intern-hub-app
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_TYPE: redis
+      REDIS_HOST: redis
+      JWT_SECRET: please-change-this-secret-in-production-2026
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "8080:8080"
+    volumes:
+      - upload-data:/app/uploads
+
+volumes:
+  mysql-data:
+  upload-data:
